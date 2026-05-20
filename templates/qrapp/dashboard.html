@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html>
+{% load static %}
+<head>
+
+    <title>Dashboard</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'qrapp/css/design-system.css' %}">
+
+</head>
+
+<body data-bg="{{ card.bg_style|default:'default' }}">
+
+<div class="bg-motion"></div>
+<!-- TOP BAR -->
+<nav class="navbar navbar-light bg-white shadow-sm px-4">
+    
+    <span class="navbar-text fw-semibold">
+        Welcome {{ request.user.username }}
+    </span>
+
+    <div class="d-flex gap-2">
+
+        <button onclick="toggleTheme()" class="btn btn-sm btn-dark">
+        🌙 Theme
+        </button>
+
+        <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm">
+            Logout
+        </a>
+
+    </div>
+
+</nav>
+
+<!-- MAIN CONTAINER -->
+<div class="container mt-4" style="max-width:1200px;">
+
+    <h4 class="mb-3">Dashboard</h4>
+
+    <!-- STATS -->
+    <div class="row text-center mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <h6 class="stat-title">Current Month Scan</h6>
+                <h4>0</h4>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <a href="{% url 'link_click_list' %}" class="text-decoration-none text-dark">
+                <div class="card shadow-sm p-3">
+                    <h6 class="stat-title">Link Clicks</h6>
+                    <h4>{{ total_link_clicks }}</h4>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <h6 class="stat-title">Total Scan</h6>
+                <h4>{{ card.total_scans|default:0 }}</h4>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CARD -->
+    <div class="card shadow-sm p-4">
+        <div class="row">
+
+            <!-- LEFT: FORM -->
+            <div class="col-md-4">
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <!-- BASIC INFO -->
+                    <h6 class="fw-semibold mb-2">Basic Info</h6>
+                    <input class="form-control mb-2" name="name" placeholder="Name" value="{{ card.name|default:'' }}">
+                    <input class="form-control mb-2" name="number" placeholder="Phone Number" value="{{ card.number|default:'' }}">
+                    <input class="form-control mb-2" name="email" placeholder="Email" value="{{ card.email|default:'' }}">
+                    <input class="form-control mb-2" name="brandname" placeholder="Brand Name" value="{{ card.brandname|default:'' }}">
+                    <textarea class="form-control mb-3" name="address" placeholder="Address">{{ card.address|default:'' }}</textarea>
+
+                    <!-- LINKS -->
+                    <h6 class="fw-semibold mb-2">Links <small class="text-muted">(http auto-added)</small></h6>
+                    <input class="form-control mb-2" name="website" placeholder="Website" value="{{ card.website|default:'' }}">
+                    <input class="form-control mb-2" name="instagram_link" placeholder="Instagram" value="{{ card.instagram_link|default:'' }}">
+                    <input class="form-control mb-2" name="facebook_link" placeholder="Facebook" value="{{ card.facebook_link|default:'' }}">
+                    <input class="form-control mb-2" name="whatsappnumber" placeholder="WhatsApp Number" value="{{ card.whatsappnumber|default:'' }}">
+                    <input class="form-control mb-2" name="linkedin" placeholder="LinkedIn" value="{{ card.linkedin|default:'' }}">
+                    <input class="form-control mb-2" name="twitter" placeholder="Twitter / X" value="{{ card.twitter|default:'' }}">
+                    <input class="form-control mb-3" name="googlemap_link" placeholder="Google Map Link" value="{{ card.googlemap_link|default:'' }}">
+                    <hr>
+
+                    <hr>
+                    <h6 class="fw-semibold mb-2">Additional Fields</h6>
+
+                    <!-- EXTRA TEXT -->
+                    <div id="extraTextFields">
+                        <label class="small">Extra Text</label>
+
+                        {% for t in extra.text %}
+                            <input class="form-control mb-2" name="extra_text[]" value="{{ t }}">
+                        {% endfor %}
+
+                        {% if not extra.text %}
+                            <input class="form-control mb-2" name="extra_text[]" placeholder="Enter text">
+                        {% endif %}
+                    </div>
+
+                    <button type="button" class="btn btn-sm btn-outline-secondary mb-3"
+                            onclick="addTextField()">+ Add More Text</button>
+
+                    <!-- EXTRA NUMBER -->
+                    <div id="extraNumberFields">
+                        <label class="small">Extra Number</label>
+
+                        {% for n in extra.number %}
+                            <input class="form-control mb-2" name="extra_number[]" value="{{ n }}">
+                        {% endfor %}
+
+                        {% if not extra.number %}
+                            <input class="form-control mb-2" name="extra_number[]" placeholder="Enter number">
+                        {% endif %}
+                    </div>
+
+                    <button type="button" class="btn btn-sm btn-outline-secondary mb-3"
+                            onclick="addNumberField()">+ Add More Number</button>
+
+                    <!-- EXTRA LINK -->
+                    <div id="extraLinkFields">
+                        <label class="small">Extra Link</label>
+
+                        {% for l in extra.link %}
+                            <input class="form-control mb-2" name="extra_link[]" value="{{ l }}">
+                        {% endfor %}
+
+                        {% if not extra.link %}
+                            <input class="form-control mb-2" name="extra_link[]" placeholder="Enter link">
+                        {% endif %}
+                    </div>
+
+                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                            onclick="addLinkField()">+ Add More Link</button>
+
+
+                    <!-- UPLOADS -->
+                    <h6 class="fw-semibold mb-2">Uploads</h6>
+                    <input type="file" class="form-control mb-2" name="logo">
+                    <label class="fw-semibold mt-2">PDF Files</label>
+                    <input type="file"
+                            class="form-control mb-3"
+                            name="pdf_files"
+                            multiple
+                            accept="application/pdf">
+                    <label class="fw-semibold mt-2">Product Images</label>
+                    <input  type="file" 
+                            class="form-control mb-3"
+                            name="product_images"
+                            multiple>
+
+                    <!-- STYLING -->
+
+                    <h6 class="fw-semibold mb-2">Styling</h6>
+                    <h6 class="fw-semibold mt-3">App Background</h6>
+
+                    <select class="form-select mb-2" name="bg_style">
+                        <option value="default"
+                            {% if card.bg_style == "default" %}selected{% endif %}>
+                            Default Glass Dark
+                        </option>
+
+                        <option value="gradient1"
+                            {% if card.bg_style == "gradient1" %}selected{% endif %}>
+                            Purple Blue Gradient
+                        </option>
+
+                        <option value="gradient2"
+                            {% if card.bg_style == "gradient2" %}selected{% endif %}>
+                            Sunset Glow
+                        </option>
+
+                        <option value="noise"
+                            {% if card.bg_style == "noise" %}selected{% endif %}>
+                            Premium Texture
+                        </option>
+
+                        <option value="animated"
+                            {% if card.bg_style == "animated" %}selected{% endif %}>
+                            Animated Motion
+                        </option>
+
+                    </select>
+
+
+                    <h6 class="fw-semibold mb-2">Font Style</h6>
+
+                    <select name="font_family" class="form-select mb-3">
+                        {% for font in google_fonts %}
+                            <option value="{{ font }}"
+                                {% if card.font_family == font %}selected{% endif %}>
+                                {{ font }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <label class="small">Font Color</label>
+                    <input type="color" class="form-control form-control-color mb-2" name="font_color"
+                           value="{{ card.font_color|default:'#000000' }}">
+
+                    <label class="small">Background Color</label>
+                    <input type="color" class="form-control form-control-color mb-3" name="bg_color"
+                           value="{{ card.bg_color|default:'#ffffff' }}">
+                    
+
+
+                    <div class="d-flex gap-2">
+                        <!-- AJAX SAVE -->
+                        <button type="button"
+                                class="btn btn-outline-primary w-50"
+                                id="saveBtn">
+                            Save
+                        </button>
+
+                        <!-- FULL SUBMIT (QR GENERATE) -->
+                        <button type="submit"
+                                class="btn btn-primary w-50">
+                            Generate QR
+                        </button>
+                    </div>
+                    <div class="text-muted text-center mt-1 d-none" id="autosaveStatus">
+                        Saving…
+                    </div>
+                    <div class="text-success text-center mt-2 d-none" id="saveStatus">
+                        ✓ Saved
+                    </div>
+
+                </form>
+            </div>
+
+            <!-- MIDDLE: FINAL CARD -->
+            <div class="col-md-4 text-center">
+
+
+                <h6 class="mb-3">Final Card</h6>
+
+                {% if card %}
+                <div class="card shadow-sm p-3"
+                     style="background: {{ card.bg_color }};
+                            color: {{ card.font_color }};
+                            max-width: 360px;
+                            margin: auto;">
+
+                    {% if card.logo %}
+                        <img src="{{ card.logo.url }}" class="img-fluid mb-2" style="max-height:80px;">
+                    {% endif %}
+                    {% if card.product_images.all %}
+                    <div class="dashboard-preview-box">
+                        <div class="dashboard-react-gallery-wrapper">
+                            <div class="react-gallery-root"
+                                class="dashboard-react-gallery"
+                                data-images='[
+                                    {% for img in card.product_images.all %}
+                                        {"url":"{{ img.image.url }}","id":"{{ img.id }}"}
+                                        {% if not forloop.last %},{% endif %}
+                                    {% endfor %}
+                                ]'>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" id="selectedImages" value="[]">
+
+                    {% endif %}
+                    <button class="btn btn-outline-danger btn-sm mt-2 d-none"
+                            id="deleteImagesBtn">
+                        Delete Selected
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm mt-2" id="selectModeBtn">
+                        Select Images
+                    </button>
+
+
+
+
+                    <h5>{{ card.brandname }}</h5>
+                    <p class="mb-1">{{ card.name }}</p>
+
+                    <p class="mb-1">{{ card.number }}</p>
+                    {% if extra.number %}
+                    {% for n in extra.number %}
+                        <p>{{ n }}</p>
+                    {% endfor %}    
+                    {% endif %}
+                    <p class="mb-1">{{ card.email }}</p>
+                    <p class="mb-2">{{ card.address }}</p>
+                    {% if extra.text or extra.link %}
+                    {% endif %}
+                    {% for t in extra.text %}
+                        <p>{{ t }}</p>
+                    {% endfor %}
+                    {% for l in extra.link %}
+                        <p>{{ l }}</p>
+                    {% endfor %}
+
+                    <!-- SOCIAL ICON PREVIEW -->
+                    <div class="d-flex justify-content-center gap-3 mt-2">
+                        {% if card.website %}<i class="bi bi-globe"></i>{% endif %}
+                        {% if card.instagram_link %}<i class="bi bi-instagram"></i>{% endif %}
+                        {% if card.facebook_link %}<i class="bi bi-facebook"></i>{% endif %}
+                        {% if card.whatsappnumber %}<i class="bi bi-whatsapp"></i>{% endif %}
+                        {% if card.linkedin %}<i class="bi bi-linkedin"></i>{% endif %}
+                        {% if card.twitter %}<i class="bi bi-twitter-x"></i>{% endif %}
+                        {% if card.googlemap_link %}<i class="bi bi-geo-alt"></i>{% endif %}
+                    </div>  
+
+                    
+                    {% if card.pdfs.all %}
+                    <hr>
+                    <h6 class="mb-2">Documents</h6>
+
+                    <div class="pdf-grid">
+                    {% for pdf in card.pdfs.all %}
+                        <div class="pdf-card">
+                        <i class="bi bi-file-earmark-pdf-fill pdf-icon"></i>
+
+                        <div class="pdf-info">
+                            <span class="pdf-name">
+                            {{ pdf.title|default:pdf.file.name|cut:"pdfs/" }}
+                            </span>
+
+                            <div class="pdf-actions">
+                            <a href="{{ pdf.file.url }}" target="_blank">View</a>
+                            <a href="{{ pdf.file.url }}" download>Download</a>
+                            </div>
+                        </div>
+                        </div>
+                    {% endfor %}
+                    </div>
+                    {% endif %}
+
+
+
+
+                </div>
+                {% else %}
+                    <p class="text-muted">No card created yet</p>
+                {% endif %}
+                
+
+            </div>
+
+            <!-- RIGHT: QR -->
+            <div class="col-md-4 text-center">
+                <h6 class="mb-3">Your QR Code</h6>
+
+                {% if qr_path %}
+                    <div class="qr-insane-wrapper">
+                        <div class="qr-scan-line"></div>
+                        <img src="/media/{{ qr_path }}" class="img-fluid qr-animate" style="max-width:200px;">
+                    </div>
+
+                
+                    <br>
+                    <div class="d-flex justify-content-center gap-2 mt-2">
+                    <a href="/media/{{ qr_path }}" download class="btn btn-success btn-sm">
+                        Download QR
+                    </a>
+
+                    <button type="button"
+                            class="btn btn-outline-primary btn-sm"
+                            onclick="shareCardLink()">
+                        Share Link
+                    </button>
+                </div>
+                {% else %}
+                    <p class="stat-title">Generate QR to see it here</p>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+
+<script>
+function addTextField() {
+    const container = document.getElementById('extraTextFields');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.name = 'extra_text[]';
+    input.className = 'form-control mb-2';
+    input.placeholder = 'Enter text';
+    container.appendChild(input);
+}
+
+function addNumberField() {
+    const container = document.getElementById('extraNumberFields');
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.name = 'extra_number[]';
+    input.className = 'form-control mb-2';
+    input.placeholder = 'Enter number';
+    container.appendChild(input);
+}
+
+function addLinkField() {
+    const container = document.getElementById('extraLinkFields');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.name = 'extra_link[]';
+    input.className = 'form-control mb-2';
+    input.placeholder = 'Enter link';
+    container.appendChild(input);
+}
+</script>
+<script>
+let deleteMode = false;
+
+function toggleDeleteMode() {
+    deleteMode = !deleteMode;
+
+    document.body.classList.toggle('delete-mode', deleteMode);
+
+    document.querySelectorAll('.delete-checkbox').forEach(cb => {
+        cb.classList.toggle('d-none', !deleteMode);
+    });
+
+    document.getElementById('deleteImagesBtn')?.classList.toggle('d-none', !deleteMode);
+    document.getElementById('deletePdfsBtn')?.classList.toggle('d-none', !deleteMode);
+}
+
+/* ---------- IMAGE DELETE ---------- */
+function deleteSelectedImages() {
+    const ids = Array.from(document.querySelectorAll(
+        'input[name="delete_images"]:checked'
+    )).map(cb => cb.value);
+
+    if (!ids.length) {
+        alert("Select at least one image");
+        return;
+    }
+
+    if (!confirm("Delete selected images?")) return;
+
+    fetch("{% url 'delete_product_image_bulk' %}", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: JSON.stringify({ ids: ids })
+    }).then(() => location.reload());
+}
+
+/* ---------- PDF DELETE ---------- */
+function deleteSelectedPdfs() {
+    const ids = Array.from(document.querySelectorAll(
+        'input[name="delete_pdfs"]:checked'
+    )).map(cb => cb.value);
+
+    if (!ids.length) {
+        alert("Select at least one PDF");
+        return;
+    }
+
+    if (!confirm("Delete selected PDFs?")) return;
+
+    fetch("{% url 'delete_pdf_bulk' %}", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: JSON.stringify({ ids: ids })
+    }).then(() => location.reload());
+}
+</script>
+
+<script>
+const form = document.querySelector("form");
+const saveBtn = document.getElementById("saveBtn");
+const saveStatus = document.getElementById("saveStatus");
+const autosaveStatus = document.getElementById("autosaveStatus");
+
+let autosaveTimer = null;
+let isSaving = false;
+
+/* ---------- CORE SAVE FUNCTION ---------- */
+function ajaxSave() {
+    if (isSaving) return;
+
+    const formData = new FormData(form);
+    isSaving = true;
+
+    autosaveStatus.classList.remove("d-none");
+    autosaveStatus.innerText = "Saving…";
+
+    fetch("{% url 'ajax_save_card' %}", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        isSaving = false;
+        autosaveStatus.classList.add("d-none");
+
+        if (data.status === "success") {
+            saveStatus.classList.remove("d-none");
+            setTimeout(() => saveStatus.classList.add("d-none"), 1500);
+        }
+    })
+    .catch(() => {
+        isSaving = false;
+        autosaveStatus.innerText = "Autosave failed";
+    });
+}
+
+/* ---------- MANUAL SAVE BUTTON ---------- */
+saveBtn.addEventListener("click", function () {
+    ajaxSave();
+});
+
+/* ---------- AUTOSAVE (DEBOUNCED) ---------- */
+form.querySelectorAll("input, textarea, select").forEach(el => {
+    el.addEventListener("input", () => {
+        clearTimeout(autosaveTimer);
+
+        autosaveTimer = setTimeout(() => {
+            ajaxSave();
+        }, 2000); // ⚡ 2 seconds
+    });
+});
+</script>
+
+<script>
+function shareCardLink() {
+
+    {% if card and card.id %}
+    const cardUrl = window.location.origin + "{% url 'public_card' card.id %}";
+    {% else %}
+    alert("Please save your card first.");
+    return;
+    {% endif %}
+
+    // Mobile native share
+    if (navigator.share) {
+        navigator.share({
+            title: "{{ card.brandname|default:'My Digital Card' }}",
+            text: "Check out my digital card",
+            url: cardUrl
+        }).catch(() => {});
+    } else {
+
+        // Fallback for HTTP / desktop
+        prompt("Copy this link:", cardUrl);
+
+    }
+}
+</script>
+
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel" src="{% static 'qrapp/js/gallery.js' %}"></script>
+
+<script type="text/babel">
+document.querySelectorAll(".react-gallery-root").forEach(el => {
+    if (el.dataset.mounted) return;   // 🚫 prevents duplicates
+    el.dataset.mounted = "true";
+
+    const images = JSON.parse(el.dataset.images);
+
+    ReactDOM.createRoot(el).render(
+        <Gallery images={images} />
+    );
+});
+
+</script>
+
+<script>
+document.getElementById("deleteImagesBtn")?.addEventListener("click", () => {
+
+    const selected = JSON.parse(
+        document.getElementById("selectedImages").value
+    );
+
+    if (!selected.length) {
+        alert("Select images first (double click)");
+        return;
+    }
+
+    fetch("{% url 'delete_product_image_bulk' %}", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}",
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ ids: selected })
+    }).then(() => location.reload());
+});
+</script>
+
+<script>
+let selectMode = false;
+
+document.getElementById("selectModeBtn")?.addEventListener("click", () => {
+    selectMode = !selectMode;
+
+    document.getElementById("deleteImagesBtn").classList.toggle("d-none", !selectMode);
+
+    document.getElementById("selectModeBtn").innerText =
+        selectMode ? "Cancel Selection" : "Select Images";
+
+    document.querySelectorAll(".thumb").forEach(t => t.classList.remove("selected"));
+});
+
+</script>
+<script src="{% static 'qrapp/js/theme.js' %}"></script>
+
+<script>
+
+document.querySelector('[name="bg_style"]')
+.addEventListener("change", function(){
+
+    const bg = this.value;
+
+    document.body.setAttribute("data-bg", bg);
+
+    // SAVE
+    localStorage.setItem("bg_style", bg);
+
+});
+
+</script>
+
+</body>
+</html>
+
